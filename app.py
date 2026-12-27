@@ -162,7 +162,7 @@ with st.expander("So funktioniert die Regelung ohne Dauerfehler", expanded=True)
 1. **Die Rückführung:** Aus der Riccati-Gleichung (Q = I, Stellgewicht R) folgt K; das Gesetz u = −K x ist stabil, kennt aber die Störung d nicht. Im Beharrungszustand verlangt der Wagen v = 0 und K₁·p = d, also **p = d/K₁**.
 2. **Das Störungsmodell:** Die Störung wird als Zustand mit d⁺ = d angehängt, und ein **Beobachter** schätzt (x, d) aus dem gemessenen Ort. Das Gesetz u = −K (x̂ − x_s) − d̂ hebt die geschätzte Störung auf.
 3. **Warum der Fehler verschwindet:** Im Beharrungszustand verlangt die d̂-Zeile des Beobachters eine Innovation von null, also y = ŷ; dann bleibt für den wahren Ort nur p = 0. Die wahre Strecke geht nicht ein, nur ihre Stabilität (Beweisskizze in der README).
-4. **Der Preis:** Der Beobachter braucht Zeit, bis er d kennt. In dieser Zeit schiebt die Störung den Wagen weiter als das reine LQR (Spitze 9,02 gegen 2,38 bei R = 1 und Beobachterpolen 3 × 0,5; je langsamer der Beobachter, desto größer die Spitze), und das stabile Gebiet der Streckenverstärkung wird schmaler.
+4. **Der Preis:** Der Beobachter sieht nur den Ort und braucht Zeit, bis er d kennt. Die Spitze nach dem Störsprung ist größer als beim reinen LQR, das Ort und Geschwindigkeit misst: 9,02 gegen 2,38 bei R = 1 und Beobachterpolen 3 × 0,5 (wird auch die Geschwindigkeit gemessen, mit Beobachterpolen 0,5 / 0,45 / 0,4: 3,91). Je langsamer der Beobachter, desto größer die Spitze. Bei diesen Polen reicht das stabile Gebiet der Streckenverstärkung g nur noch von 0,41 bis 1,29 statt von 0,0005 bis 1,94.
         """
     )
 
@@ -333,7 +333,10 @@ st.plotly_chart(build_gebiet(ge_zeilen, ge_ohne, float(g), settings.rho), width=
 kind, text = E.verdict_modell(float(g), mg["stabil"], mg["p_ss"], mg["gebiet"], mg["gebiet_ohne"], settings.rho, mr.get("zufallsstrecken_summe"))
 getattr(st, kind)(text)
 if mg["p_ss_ohne"] is not None:
-    st.caption(f"Zum Vergleich das reine LQR bei diesem g: stabil, Dauerfehler {E.de(mg['p_ss_ohne'], 3)}·d (nominell {E.de(1 / float(ent.K[0, 0]), 3)}·d). Das Gebiet des Balkens „ohne Beobachter“ ist breiter, nur eben mit Dauerfehler.")
+    breiter = mg["gebiet_ohne"][1] - mg["gebiet_ohne"][0] > mg["gebiet"][1] - mg["gebiet"][0]
+    gebiet_satz = ("Das Gebiet des Balkens „ohne Beobachter“ ist hier breiter, nur eben mit Dauerfehler." if breiter
+                   else "Das Gebiet des Balkens „ohne Beobachter“ ist bei diesem ρ nicht breiter als das mit Beobachter.")
+    st.caption(f"Zum Vergleich das reine LQR bei diesem g: stabil, Dauerfehler {E.de(mg['p_ss_ohne'], 3)}·d (nominell {E.de(1 / float(ent.K[0, 0]), 3)}·d). {gebiet_satz}")
 st.markdown("**Zufallsstrecken** (je Eintrag von A und B ± δ, B_dt = (u(−1; 1), u(0,3; 1,7)); Entwurf nominell, Beobachter 3 × ρ):")
 delta = st.select_slider("Fehler δ je Eintrag", options=C.DELTA_OPTIONS, key="delta_select", format_func=lambda v: E.de(v, 2),
                          help="Jeder Eintrag von A und B wird gleichverteilt um ±δ verschoben; die Störung wirkt über einen zufälligen Vektor B_dt.")
@@ -422,7 +425,7 @@ st.markdown(
 | **Die Stellgrenze lässt die Gegenkraft zu** (Betrag von d kleiner als u_max) | Ist der Betrag von d größer als u_max, läuft der Wagen weg, mit und ohne Störungsmodell (Ort 22 728 nach 300 Schritten bei d = 1,5, u_max = 1, R = 1, ρ = 0,5, Start (4; 0)); ob ein Betrag von d unter u_max für die Offsetfreiheit ausreicht, ist nur für die gemessenen Starts gezeigt | [`mpc-stellgrenzen-demo`](https://github.com/sebastian-hanisch/mpc-stellgrenzen-demo), [`windup-pi-demo`](https://github.com/sebastian-hanisch/windup-pi-demo) |
 | **Der Sensor misst, was geregelt wird** (b = 0) | Mit Messbias b bleibt der wahre Ort bei −b: offsetfrei heißt, die gemessene Größe erreicht das Ziel | – |
 | **Die Rangbedingung ist erfüllt** (eine Störung am Eingang, eine Messung) | Störung am Ausgang beim Wagen: Rang 2 von 3, das Störungsmodell ist nicht entwerfbar | – |
-| **Der Entwurf ist getrennt** (K aus dem unerweiterten LQR, L aus Polvorgabe) | Der Preis steht in Spitze (9,02 gegen 2,38), Frequenzgang (13,1 gegen 2,37) und stabilem g-Gebiet (0,41 bis 1,29 gegen 0 bis 1,94); andere Auslegungen sind nicht gemessen | [`lqr-reserven-demo`](https://github.com/sebastian-hanisch/lqr-reserven-demo) |
+| **Der Entwurf ist getrennt** (K aus dem unerweiterten LQR, L aus Polvorgabe) | Bei R = 1 und ρ = 0,5 steht der Preis in Spitze (9,02 gegen 2,38 beim reinen LQR mit gemessenem Zustand), Frequenzgang (13,1 gegen 2,37) und stabilem g-Gebiet (0,41 bis 1,29 gegen 0 bis 1,94); andere Auslegungen sind nicht gemessen | [`lqr-reserven-demo`](https://github.com/sebastian-hanisch/lqr-reserven-demo) |
 | **Keine Verzögerung** (Rechenzeit, Totzeit) | Beobachter mit Verzug ist nicht gemessen | [`regelung-verzug-demo`](https://github.com/sebastian-hanisch/regelung-verzug-demo) |
 """
 )
@@ -451,13 +454,13 @@ $$\hat z_{k+1} = A_e \hat z_k + B_e u_k + L \,(y_k - C_e \hat z_k), \qquad u_k =
 
 **Trennung.** Das charakteristische Polynom des Kreises aus Strecke, Beobachter und Gesetz ist $\det(zI - A + BK)\cdot\det(zI - A_e + L C_e)$.
 
-**Offsetfreiheit.** Im Fixpunkt verlangt die $\hat d$-Zeile $L_d (y - C_e \hat z) = 0$, also $y = \hat y$ (für $L_d \neq 0$); die $\hat v$-Zeile gibt dann $\hat v = 0$, das Gesetz $K_1 \hat p = 0$, also $p = \hat p = 0$. Die wahre Strecke geht nicht ein, nur ihre Stabilität.
+**Offsetfreiheit.** Im Fixpunkt verlangt die $\hat d$-Zeile $L_d (y - C_e \hat z) = 0$, also $y = \hat y$ (für $L_d \neq 0$); am Wagen (Ziel $r = 0$, $b = 0$) gibt dann die $\hat p$-Zeile $\hat v = 0$ und die $\hat v$-Zeile $u = -\hat d$, das Gesetz also $K_1 \hat p = 0$, also $p = \hat p = 0$. Die wahre Strecke geht nicht ein, nur ihre Stabilität.
 
 **Rangbedingung.** Das erweiterte Modell ist beobachtbar, wenn $(C, A)$ beobachtbar ist und $\operatorname{rank}\begin{pmatrix}I-A&-B_d\\C&C_d\end{pmatrix} = n + n_d$ gilt (höchstens so viele Störungen wie Messungen).
 
 **Integralzustand.** $\xi_{k+1} = \xi_k + y_k - r$ und $u = -K_a (x, \xi)$ mit $K_a$ aus der Riccati-Gleichung des erweiterten Paares $(A_a, B_a)$, $Q_a = \operatorname{diag}(1, 1, q_i)$. Im Fixpunkt verlangt die $\xi$-Zeile $y = r$.
 
-**Spitze und Abklingzeit.** Spitze $= \max_k |p_k - r|$ nach einem Störsprung aus der Ruhe, Abklingzeit $=$ letzte Periode mit $|p_k - r|$ über 1 Prozent der Spitze.
+**Spitze und Abklingzeit.** Spitze $= \max_k |p_k - r|$ nach einem Störsprung aus der Ruhe, Abklingzeit $=$ letzte Periode mit $|p_k - p_{\mathrm{Beharrung}}|$ über 1 Prozent der Spitze ($p_{\mathrm{Beharrung}}$: Ort im Beharrungszustand, mit Störungsmodell und ohne Messbias gleich $r$).
 
 **Literatur** (nur im Wortlaut gelesen, soweit angegeben; die Gleichungen sind hier in eigenen Worten und eigene Nachrechnung in diesem Modell): Rawlings, Mayne, Diehl, *Model Predictive Control*, Kap. 1.5.2 (Störungsmodell, Rangbedingung, Lemma 1.10); Borrelli, Bemporad, Morari, *Predictive Control*, Kap. 12.7 (Sätze zur Beobachtbarkeit und zur Offsetfreiheit, Bemerkung zu Integratoren); Åström, Murray, *Feedback Systems*, Kap. 7.4 (Integralzustand). Stellenangaben nach einem Quellenbericht, die Originalstellen sind hier nicht erneut geöffnet worden.
         """

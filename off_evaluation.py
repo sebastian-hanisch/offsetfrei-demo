@@ -408,7 +408,7 @@ def verdict_preis(d: float, spitze_mit: float, schritt_mit: int, spitze_ohne: fl
     if abs(d) < 1e-12 or spitze_ohne <= 0:
         return "info", "Ohne Störung gibt es nichts zu beseitigen und nichts zu bezahlen."
     faktor = spitze_mit / spitze_ohne
-    zahlen = (f"Nach dem Störsprung steigt die Abweichung vom Ziel auf {de(spitze_mit, 2)} (Schritt {schritt_mit}) gegen {de(spitze_ohne, 2)} beim reinen LQR, "
+    zahlen = (f"Nach dem Störsprung steigt die Abweichung vom Ziel auf {de(spitze_mit, 2)} (Schritt {schritt_mit}) gegen {de(spitze_ohne, 2)} beim reinen LQR (Zustand gemessen), "
               f"das bei {de(abs(fehler_ohne), 2)} stehen bleibt (Faktor {de(faktor, 1)}). Abklingzeit des Beobachterkreises: {abkling} Perioden.")
     if faktor >= 1.5:
         kopf = "Das Störungsmodell beseitigt den Dauerfehler, die Beseitigung kostet aber Spitze: " + zahlen
